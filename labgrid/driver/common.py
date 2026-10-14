@@ -87,6 +87,6 @@ class Driver(BindingMixin):
         return res
 
 
-def check_file(filename, *, command_prefix: list[str] | None = None) -> None:
-    if subprocess.call((command_prefix or []) + ["test", "-r", filename]) != 0:
+def check_file(filename, *, command: list[str] | None = None) -> None:
+    if subprocess.call(command or ["test", "-r", filename]) != 0:
         raise ExecutionError(f"File {filename} is not readable")

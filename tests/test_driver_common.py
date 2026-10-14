@@ -37,6 +37,15 @@ def test_check_file_uses_default_command_prefix(monkeypatch: pytest.MonkeyPatch)
     call.assert_called_once_with(["test", "-r", "/tmp/file"])
 
 
+def test_check_file_uses_given_command(monkeypatch: pytest.MonkeyPatch) -> None:
+    call = Mock(return_value=0)
+    monkeypatch.setattr("labgrid.driver.common.subprocess.call", call)
+
+    check_file("/tmp/file", command=["ssh", "host", "--", "test", "-r", "/tmp/file"])
+
+    call.assert_called_once_with(["ssh", "host", "--", "test", "-r", "/tmp/file"])
+
+
 def test_check_file_raises_execution_error(monkeypatch: pytest.MonkeyPatch) -> None:
     call = Mock(return_value=1)
     monkeypatch.setattr("labgrid.driver.common.subprocess.call", call)
