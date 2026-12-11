@@ -663,6 +663,27 @@ Workflow
 - Changes should be submitted via a `GitHub pull request
   <https://github.com/labgrid-project/labgrid/pulls>`_.
 - Try to limit each commit to a single conceptual change.
+- Put style-only changes (formatting, sorting imports) into separate commits.
+  This allows excluding them from ``git blame`` to retain the history.
+- Put preparatory refactorings into separate commits and explain in the commit
+  message why they are needed.
+  Unrelated changes should go into a separate pull request.
+- Use the commit message to explain *why* a change is needed, not only *what*
+  it does.
+  This includes the findings of investigations and design decisions.
+- Prefix the commit summary with the affected subsystem (e.g.
+  ``driver/sshdriver: ...``), do not use tags like ``[feature]``.
+- When building on someone else's work, keep the original authorship and add
+  a ``Co-developed-by:`` trailer along with your ``Signed-off-by:`` for your
+  changes.
+  Do not add ``Reviewed-by:`` trailers for code you have written yourself.
+- Squash fixup commits addressing review feedback before the pull request is
+  merged.
+- Discuss larger or invasive changes (e.g. new public API or architectural
+  changes) with the maintainers first, e.g. in an issue or in a draft pull
+  request.
+- If your work depends on another open pull request, open a stacked draft pull
+  request and reference the base pull request in the description.
 - Add a signed-of-by line to your commits according to the *Developer's
   Certificate of Origin* (see below).
 - Check that the tests still work before submitting the pull request. Also
@@ -698,6 +719,30 @@ General Contribution Guidelines
   dependency tree is small.
 - Don't add thread-safety mechanisms, labgrid in general is not intended to be
   used from multiple threads.
+- Keep the code as simple and readable as possible.
+  Avoid abstractions, classes and helper functions which are not needed (e.g.
+  single-use helpers can be inlined).
+  Do not add code for theoretical cases.
+- Avoid comments which restate what the code does.
+  Comments explaining *why* something is done are welcome.
+- Tests should check meaningful behavior.
+  Tests that pass without checking anything are worse than no tests.
+- Keep the public API surface small and use explicit arguments (e.g. don't pass
+  an ``argparse.Namespace`` into library functions).
+- Don't access private attributes of third-party libraries.
+- Use ``time.monotonic()`` for timeouts and durations.
+- Don't add new environment variables to configure the coordinator or exporter.
+- Keep backwards compatibility in mind: clients, coordinators and exporters are
+  updated independently.
+  Coordinators and exporters (e.g. running images built with
+  `meta-labgrid <https://github.com/labgrid-project/meta-labgrid/>`_) are
+  usually updated less often than clients.
+- Deprecate before removing: keep old interfaces working for at least one
+  release, emit an actionable message telling users what to change and add a
+  ``TODO`` to eventually remove the old interface.
+- Code specific to a lab or a test suite (e.g. custom strategies) belongs into
+  the test suite, not into the labgrid core.
+  The strategies in labgrid are meant as a reference.
 
 Driver Contribution Guidelines
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -715,11 +760,15 @@ Driver Contribution Guidelines
   be executed on the exporter.
   Agent dependencies must be documented (installable system-wide or in a
   virtualenv pointed to by ``labgrid-python3``).
+  Agents accessing USB devices should claim the device (see
+  ``labgrid/util/agents/usb_hid_relay.py``) instead of using locks.
 - Implement a sudo helper (``helpers/``) when root permissions are needed for
   command execution on exporters.
   Sudo helpers must not require additional Python dependencies.
 - Add a new protocol if multiple drivers perform comparable actions, so they
   follow the same unified interface.
+  Don't add a protocol for a single driver, it can still be added once a second
+  user exists.
 - Drivers must work with and without environment (``self.target.env`` is
   ``None`` without an environment).
 - Drivers must work on local and remote resources (use
@@ -731,6 +780,13 @@ Driver Contribution Guidelines
   ``@Driver.check_active``.
 - Prefer labgrid's processwrapper over subprocess if possible
   (use ``loglevel=DEBUG`` for helper calls).
+- Use the :ref:`SSHManager <sshmanager>` and its ``SSHConnection`` (e.g.
+  ``run()``, ``put_file()``) instead of spawning your own ``ssh`` processes.
+- Use the :ref:`ProxyManager <development:ProxyManager>` to connect to network
+  services of remote resources instead of implementing your own forwarding.
+- Don't hard-code tool paths, make them configurable via the
+  `tools keys <https://labgrid.readthedocs.io/en/latest/man/device-config.html#tools-keys>`_
+  and document them there.
 - Apply ``@step()`` decorators if a method should emit a step logger message.
   Do not overly use the decorator to keep log output somewhat readable.
 
@@ -739,6 +795,9 @@ Documentation
 
 - Use `semantic linefeeds
   <http://rhodesmill.org/brandon/2012/one-sentence-per-line/>`_ in .rst files.
+- When adding support for new hardware, link to the product page.
+- Don't document the arguments of remote resources separately, refer to the
+  corresponding local resource instead.
 
 Building the documentation
 ++++++++++++++++++++++++++
